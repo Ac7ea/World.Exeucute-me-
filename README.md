@@ -1,36 +1,49 @@
 # World · Execute Me
 
-一个 Java 小彩蛋项目：`World.execute(me)` 会调用系统默认浏览器打开一个网页（目前是一首 Bilibili 上的歌）。
+[![Release](https://img.shields.io/github/v/release/Ac7ea/World.Exeucute-me-?label=release)](https://github.com/Ac7ea/World.Exeucute-me-/releases/latest)
 
-灵感来自 Mili 的《world.execute(me);》。
+一个 Java 小彩蛋项目：运行后会用系统默认浏览器打开 [B 站视频](https://www.bilibili.com/video/BV1g1DbYYEVr)《[Mili/熟肉] world.execute(me);》。
 
-## 功能
+灵感来自 Mili 的同名歌曲《world.execute(me);》——把 `me` 交给 `World.execute`。
 
-- [`Kill.me()`](./src/com/Kill.java) 返回要打开的 URL。
-- [`World.execute(String url)`](./src/com/World.java) 用系统默认浏览器打开该 URL，并带跨平台回退：
-  - 优先使用 `java.awt.Desktop#browse`
-  - 失败时按平台调用 `rundll32`（Windows）、`open`（macOS）或 `xdg-open`（Linux）
-- [`Main`](./src/com/Main.java) 把两者串起来：`World.execute(Kill.me())`。
+## 下载即用
+
+不想编译？直接去 [Releases](https://github.com/Ac7ea/World.Exeucute-me-/releases/latest) 下载 `World.jar`，然后运行：
+
+```powershell
+java -jar World.jar
+```
+
+Jar 里已经通过 `Main-Class: com.Main` 指定了入口，运行后会直接打开目标视频。
+
+> Windows 上如果已把 `.jar` 关联到 Java，也可以直接双击 `World.jar`。
+
+## 功能与实现
+
+- [`Kill.me()`](./src/com/Kill.java) 返回要打开的目标链接：
+  `https://www.bilibili.com/video/BV1g1DbYYEVr`
+- [`World.execute(String url)`](./src/com/World.java) 用系统默认浏览器打开该链接，并带跨平台回退：
+  1. 优先使用 `java.awt.Desktop#browse`
+  2. 失败时按平台调用系统命令：Windows 用 `rundll32 url.dll,FileProtocolHandler`，macOS 用 `open`，Linux 用 `xdg-open`
+  3. 仍然失败则抛出 `RuntimeException`
+- [`Main`](./src/com/Main.java) 是程序入口：
+
+  ```java
+  String me = Kill.me();
+  World.execute(me);
+  ```
 
 ## 环境要求
 
-- JDK 21（见 [.vscode/settings.json](./.vscode/settings.json)）
-- 桌面环境与默认浏览器（无图形界面的服务器上无法打开浏览器）
+- JDK / JRE 21 或更新（运行 `World.jar` 只需 JRE；源码开发使用 JDK 21，见 [.vscode/settings.json](./.vscode/settings.json)）
+- 图形桌面与默认浏览器（无图形界面的服务器上无法打开浏览器）
 
-## 项目结构
+## 从源码运行
 
+```powershell
+git clone https://github.com/Ac7ea/World.Exeucute-me-.git
+cd World.Exeucute-me-
 ```
-World
-├─ src/com
-│  ├─ Main.java    # 入口：World.execute(Kill.me())
-│  ├─ Kill.java    # 提供目标 URL，另含打印 URL 的 main
-│  └─ World.java   # 打开浏览器，另含打开 example.com 的 main
-├─ lib             # 第三方依赖（当前为空）
-├─ bin             # 编译输出
-└─ .vscode         # VS Code / Java 插件配置
-```
-
-## 运行
 
 ### VS Code
 
@@ -38,12 +51,14 @@ World
 
 ### 命令行
 
-在项目根目录执行：
+在项目根目录编译并运行：
 
 ```powershell
 javac -encoding UTF-8 -d bin src\com\*.java
 java -cp bin com.Main
 ```
+
+运行成功后浏览器会自动打开目标视频。
 
 `World` 也可以单独运行（会打开 `https://www.example.com`）：
 
@@ -51,9 +66,27 @@ java -cp bin com.Main
 java -cp bin com.World
 ```
 
-> `Kill` 的 `main` 是 `protected`，仅用于包内调试，不能作为 JVM 入口直接运行。
+## 项目结构
+
+```
+World.Exeucute-me-
+├─ src/com
+│  ├─ Main.java    # 入口：World.execute(me)
+│  ├─ Kill.java    # 提供目标 URL，另含打印 URL 的 main
+│  └─ World.java   # 打开浏览器，另含打开 example.com 的 main
+├─ lib             # 第三方依赖（当前为空）
+├─ bin             # 编译输出
+└─ .vscode         # VS Code / Java 插件配置
+```
 
 ## 说明
 
 - 项目无第三方依赖，`lib` 目录为空。
-- `Desktop` 不可用时（例如无桌面环境）会走系统命令回退；两者都失败时抛出 `RuntimeException`。
+- 可作为 JVM 入口运行的只有 `com.Main` 和 `com.World`（`World` 的 `main` 打开 example.com）；`Kill` 的 `main` 是 `protected`，仅用于包内调试。
+- `bin` 下是编译产物，删除后按上面的命令重新生成即可。
+- 想自己打包成 Jar：
+
+  ```powershell
+  javac -encoding UTF-8 -d bin src\com\*.java
+  jar --create --file World.jar --main-class com.Main -C bin .
+  ```
